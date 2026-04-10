@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEO Content Generator</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f0f2f5; color: #1a1a2e; min-height: 100vh; }
+  .header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 16px 32px; display: flex; align-items: center; gap: 12px; }
+  .header h1 { font-size: 18px; font-weight: 700; color: #111827; }
+  .header span { font-size: 13px; color: #6b7280; }
+  .container { max-width: 860px; margin: 40px auto; padding: 0 20px; }
+  .card { background: #fff; border-radius: 12px; padding: 28px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 24px; }
+  .card h2 { font-size: 15px; font-weight: 600; color: #374151; margin-bottom: 18px; }
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: 13px; font-weight: 500; color: #6b7280; margin-bottom: 6px; }
+  input[type=text], input[type=password] { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; outline: none; transition: border-color 0.15s; }
+  input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+  .btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; border: none; background: #6366f1; color: #fff; transition: background 0.15s; }
+  .btn-primary:hover:not(:disabled) { background: #4f46e5; }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-copy { background: #f3f4f6; color: #374151; padding: 6px 12px; font-size: 12px; font-weight: 500; border-radius: 6px; border: 1px solid #e5e7eb; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .btn-copy:hover { background: #e5e7eb; }
+  .btn-copy.copied { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+  .results { display: none; }
+  .result-table { width: 100%; border-collapse: collapse; }
+  .result-table th { text-align: left; padding: 10px 14px; font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid #f3f4f6; background: #fafafa; }
+  .result-table td { padding: 12px 14px; border-bottom: 1px solid #f3f4f6; font-size: 14px; vertical-align: middle; }
+  .result-table tr:last-child td { border-bottom: none; }
+  .result-table td:first-child { font-weight: 600; color: #374151; white-space: nowrap; width: 160px; font-size: 13px; }
+  .result-table td:nth-child(2) { color: #111827; line-height: 1.6; word-break: break-word; }
+  .result-table td:last-child { width: 80px; text-align: right; }
+  .copy-all-row { display: flex; justify-content: flex-end; margin-top: 16px; }
+  .btn-copy-all { background: #6366f1; color: #fff; padding: 8px 18px; font-size: 13px; border-radius: 7px; border: none; cursor: pointer; font-weight: 600; transition: background 0.15s; }
+  .btn-copy-all:hover { background: #4f46e5; }
+  .spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.5); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-state { display: none; text-align: center; padding: 48px; color: #9ca3af; font-size: 14px; background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 24px; }
+  .loading-dots::after { content: ''; animation: dots 1.2s steps(3,end) infinite; }
+  @keyframes dots { 0%,100%{content:''} 33%{content:'.'} 66%{content:'..'} }
+  .error-msg { display: none; background: #fef2f2; border: 1px solid #fca5a5; color: #dc2626; padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-top: 12px; }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-left: 6px; vertical-align: middle; }
+  .tag-ok   { background: #d1fae5; color: #065f46; }
+  .tag-warn { background: #fef3c7; color: #92400e; }
+  .note { font-size: 12px; color: #9ca3af; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>SEO Content Generator</h1>
+  <span>Enter a URL to generate ready-to-use SEO content fields</span>
+</div>
+<div class="container">
+  <div class="card">
+    <h2>Settings &amp; Input</h2>
+    <div class="form-group">
+      <label>
+        Claude API Key &nbsp;
+        <a href="#" style="font-size:11px;color:#6366f1;text-decoration:none;" onclick="toggleKey(event)">show/hide</a>
+      </label>
+      <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
+      <div class="note">Your key is stored in your browser only and never sent to any server except Anthropic.</div>
+    </div>
+    <div class="form-group">
+      <label>Website URL</label>
+      <input type="text" id="urlInput" placeholder="https://example.com/your-page">
+    </div>
+    <button class="btn-primary" id="generateBtn" onclick="generate()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btnText">Generate SEO Content</span>
+    </button>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <div class="loading-state" id="loadingState">
+    <div style="font-size:36px;margin-bottom:14px;">&#128269;</div>
+    Generating SEO content<span class="loading-dots"></span>
+  </div>
+
+  <div class="card results" id="results">
+    <h2>Generated SEO Fields</h2>
+    <table class="result-table">
+      <thead><tr><th>Field</th><th>Content</th><th></th></tr></thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+    <div class="copy-all-row">
+      <button class="btn-copy-all" onclick="copyAll(event)">Copy All as Table</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FIELDS = [
+  { key: 'template_name',    label: 'Template Name',    limit: null },
+  { key: 'page_title',       label: 'Page Title',       limit: 60   },
+  { key: 'page_description', label: 'Page Description', limit: 160  },
+  { key: 'h1',               label: 'H1',               limit: null },
+  { key: 'card_title',       label: 'Card Title',       limit: 70   },
+  { key: 'description',      label: 'Description',      limit: 200  },
+  { key: 'source_url',       label: 'Source URL',       limit: null },
+];
+
+function toggleKey(e) {
+  e.preventDefault();
+  const el = document.getElementById('apiKey');
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+function charTag(text, limit) {
+  if (!limit) return '';
+  const len = (text || '').length;
+  return `<span class="tag ${len <= limit ? 'tag-ok' : 'tag-warn'}">${len}/${limit}</span>`;
+}
+
+async function generate() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const url    = document.getElementById('urlInput').value.trim();
+  const errorEl = document.getElementById('errorMsg');
+  errorEl.style.display = 'none';
+
+  if (!apiKey) { showError('Please enter your Claude API key.'); return; }
+  if (!url || !url.startsWith('http')) { showError('Please enter a valid URL starting with http/https.'); return; }
+
+  localStorage.setItem('seo_api_key', apiKey);
+  setLoading(true);
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('loadingState').style.display = 'block';
+
+  const prompt = `You are an SEO expert. Based on the following URL, generate SEO-optimised copy for all fields.
+
+URL: ${url}
+
+Return ONLY valid JSON with exactly these keys (no markdown fences, no extra text):
+{
+  "template_name": "Short internal page-type label, e.g. Product Landing, Blog Post",
+  "page_title": "SEO page title, max 60 characters",
+  "page_description": "Meta description, max 160 characters",
+  "h1": "Main H1 heading",
+  "card_title": "Social/preview card title, max 70 characters",
+  "description": "Card or snippet description, max 200 characters"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-6',
+        max_tokens: 600,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || `API error ${res.status}`);
+
+    let text = data.content[0].text.trim();
+    if (text.startsWith('```')) {
+      text = text.split('\n').slice(1).join('\n').replace(/```$/, '').trim();
+    }
+    const result = JSON.parse(text);
+    renderResults(result, url);
+  } catch(e) {
+    showError(e.message);
+  } finally {
+    setLoading(false);
+    document.getElementById('loadingState').style.display = 'none';
+  }
+}
+
+function renderResults(data, url) {
+  const tbody = document.getElementById('resultBody');
+  tbody.innerHTML = '';
+  FIELDS.forEach(f => {
+    const val = f.key === 'source_url' ? url : (data[f.key] || '');
+    const safeVal = val.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const safeAttr = val.replace(/"/g,'&quot;');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${f.label}</td>
+      <td>${safeVal}${charTag(val, f.limit)}</td>
+      <td><button class="btn-copy" data-val="${safeAttr}" onclick="copyField(this)">Copy</button></td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('results').style.display = 'block';
+}
+
+function copyField(btn) {
+  navigator.clipboard.writeText(btn.getAttribute('data-val')).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+
+function copyAll(e) {
+  const btn = e.target;
+  const headers = FIELDS.map(f => f.label);
+  const values  = Array.from(document.querySelectorAll('#resultBody tr'))
+    .map(r => r.querySelector('.btn-copy').getAttribute('data-val'));
+  navigator.clipboard.writeText(headers.join('\t') + '\n' + values.join('\t')).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy All as Table', 1800);
+  });
+}
+
+function setLoading(on) {
+  document.getElementById('generateBtn').disabled = on;
+  document.getElementById('spinner').style.display = on ? 'block' : 'none';
+  document.getElementById('btnText').textContent = on ? 'Generating...' : 'Generate SEO Content';
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('seo_api_key');
+  if (saved) document.getElementById('apiKey').value = saved;
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement.id === 'urlInput') generate();
+});
+</script>
+</body>
+</html>
